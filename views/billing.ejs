@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Billing — PayNudge</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <nav class="dash-nav">
+    <strong>PayNudge</strong>
+    <span><a href="/dashboard">Back to dashboard</a></span>
+  </nav>
+
+  <main class="dash-main">
+    <h2>Billing</h2>
+    <p>Current plan: <strong><%= plan %></strong></p>
+
+    <% if (plan === 'pro') { %>
+      <p>You're on the Pro plan. Thanks for supporting PayNudge!</p>
+    <% } else if (pending) { %>
+      <div class="plan plan-highlight" style="max-width:480px">
+        <h3>Send exactly this amount</h3>
+        <p class="price"><%= pending.expected_amount %> USDT</p>
+        <p>Network: <strong>TRC20 (Tron)</strong> — sending the wrong network may lose the funds.</p>
+        <p>To address:</p>
+        <code style="word-break:break-all;display:block;padding:10px;background:#f1f5f9;border-radius:6px;">
+          <%= address || 'Not configured yet — ask the site owner.' %>
+        </code>
+        <p style="margin-top:16px;">The exact decimal amount (not a round number) is how we match your payment
+           automatically. We check the blockchain every few minutes — refresh this page after sending.</p>
+      </div>
+    <% } else { %>
+      <p>Free plan: up to 3 active invoices.</p>
+      <form method="POST" action="/billing/upgrade">
+        <button type="submit" class="btn">Upgrade to Pro — <%= basePrice %> USDT/mo</button>
+      </form>
+    <% } %>
+  </main>
+</body>
+</html>

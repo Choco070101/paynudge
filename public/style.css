@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; color: #1a1a1a; }
+a { color: #2563eb; text-decoration: none; }
+.btn { background: #2563eb; color: white; padding: 10px 18px; border-radius: 6px; border: none; cursor: pointer; font-size: 15px; }
+.btn-lg { padding: 14px 28px; font-size: 17px; display: inline-block; margin-top: 20px; }
+
+.hero { background: #0f172a; color: white; padding: 20px 40px 60px; }
+.hero nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 60px; }
+.hero nav a { color: white; margin-left: 20px; }
+.hero-content { max-width: 600px; margin: 0 auto; text-align: center; }
+.hero-content h1 { font-size: 40px; margin-bottom: 16px; }
+.hero-content p { font-size: 18px; color: #cbd5e1; }
+
+.features { display: flex; gap: 30px; max-width: 900px; margin: 60px auto; padding: 0 20px; }
+.feature { flex: 1; text-align: center; }
+
+.pricing { text-align: center; padding: 40px 20px; background: #f8fafc; }
+.plans { display: flex; justify-content: center; gap: 24px; margin-top: 24px; }
+.plan { border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px 40px; }
+.plan-highlight { border-color: #2563eb; box-shadow: 0 0 0 2px #2563eb; }
+.price { font-size: 28px; font-weight: bold; margin: 10px 0; }
+
+footer { text-align: center; padding: 30px; color: #64748b; font-size: 14px; }
+
+.auth-box { max-width: 360px; margin: 80px auto; border: 1px solid #e2e8f0; padding: 30px; border-radius: 10px; }
+.auth-box form { display: flex; flex-direction: column; gap: 14px; }
+.auth-box label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.auth-box input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.error { color: #dc2626; }
+
+.dash-nav { display: flex; justify-content: space-between; padding: 16px 30px; border-bottom: 1px solid #e2e8f0; }
+.dash-main { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+.invoice-form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 30px; }
+.invoice-form input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.invoice-table { width: 100%; border-collapse: collapse; }
+.invoice-table th, .invoice-table td { border-bottom: 1px solid #e2e8f0; padding: 10px; text-align: left; font-size: 14px; }

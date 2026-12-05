@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard — PayNudge</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <nav class="dash-nav">
+    <strong>PayNudge</strong>
+    <span><a href="/billing">Billing</a> · <%= email %> — <a href="/logout">Log out</a></span>
+  </nav>
+
+  <main class="dash-main">
+    <h2>Add an invoice</h2>
+    <form method="POST" action="/invoices" class="invoice-form">
+      <input type="text" name="client_name" placeholder="Client name" required />
+      <input type="email" name="client_email" placeholder="Client email" required />
+      <input type="number" name="amount" placeholder="Amount" step="0.01" required />
+      <input type="text" name="currency" placeholder="EUR" value="EUR" style="width:70px" />
+      <input type="date" name="due_date" required />
+      <button type="submit" class="btn">Add invoice</button>
+    </form>
+
+    <h2>Your invoices</h2>
+    <table class="invoice-table">
+      <thead>
+        <tr><th>Client</th><th>Amount</th><th>Due date</th><th>Status</th><th>Reminders sent</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% invoices.forEach(inv => { %>
+          <tr>
+            <td><%= inv.client_name %><br><small><%= inv.client_email %></small></td>
+            <td><%= inv.amount %> <%= inv.currency %></td>
+            <td><%= inv.due_date %></td>
+            <td><%= inv.status %></td>
+            <td><%= inv.last_reminder_stage %>/4</td>
+            <td>
+              <% if (inv.status === 'unpaid') { %>
+              <form method="POST" action="/invoices/<%= inv.id %>/mark-paid" style="display:inline">
+                <button type="submit">Mark paid</button>
+              </form>
+              <% } %>
+              <form method="POST" action="/invoices/<%= inv.id %>/delete" style="display:inline">
+                <button type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+
+    <p><a href="/admin/run-reminders">Run reminder check now (testing)</a></p>
+  </main>
+</body>
+</html>

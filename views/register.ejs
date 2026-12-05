@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sign up — PayNudge</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="auth-box">
+    <h2>Create your free account</h2>
+    <% if (error) { %><p class="error"><%= error %></p><% } %>
+    <form method="POST" action="/register">
+      <label>Email<input type="email" name="email" required /></label>
+      <label>Password<input type="password" name="password" minlength="6" required /></label>
+      <button type="submit" class="btn">Sign up</button>
+    </form>
+    <p>Already have an account? <a href="/login">Log in</a></p>
+  </div>
+</body>
+</html>
