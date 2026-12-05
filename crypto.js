@@ -1,11 +1,17 @@
 const db = require("./db");
 
-// USDT (TRC20) contract address on the Tron network — same for everyone, not a secret.
-const USDT_TRC20_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+// USDT (BEP20) contract on BNB Smart Chain — same for everyone, not a secret.
+const USDT_BEP20_CONTRACT = "0x55d398326f99059fF775485246999027B3197955";
+const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+const BSC_RPC_URL = "https://bsc.publicnode.com";
 const PRO_PRICE_USD = 19;
 
 function getReceivingAddress() {
-  return process.env.TRUST_WALLET_USDT_ADDRESS || "";
+  return process.env.USDT_BEP20_ADDRESS || "";
+}
+
+function addressToTopic(address) {
+  return "0x" + "0".repeat(24) + address.toLowerCase().replace("0x", "");
 }
 
 // Generates a unique amount (base price + a few extra cents) so each pending
@@ -37,12 +43,38 @@ function getLatestPendingPayment(userId) {
     .get(userId);
 }
 
-async function fetchRecentTrc20Transfers(address) {
-  const url = `https://api.trongrid.io/v1/accounts/${address}/transactions/trc20?limit=50&contract_address=${USDT_TRC20_CONTRACT}&only_to=true`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`TronGrid request failed: ${res.status}`);
+async function rpcCall(method, params) {
+  const res = await fetch(BSC_RPC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  if (!res.ok) throw new Error(`BSC RPC request failed: ${res.status}`);
   const data = await res.json();
-  return data.data || [];
+  if (data.error) throw new Error(`BSC RPC error: ${JSON.stringify(data.error)}`);
+  return data.result;
+}
+
+// Reads recent USDT (BEP20) Transfer logs sent TO the receiving address directly
+// from a public BSC node — no API key or third-party account needed.
+async function fetchRecentTransfers(address) {
+  const latestHex = await rpcCall("eth_blockNumber", []);
+  const latestBlock = parseInt(latestHex, 16);
+  const fromBlock = "0x" + Math.max(latestBlock - 2000, 0).toString(16); // ~100 minutes of BSC blocks
+
+  const logs = await rpcCall("eth_getLogs", [
+    {
+      fromBlock,
+      toBlock: "latest",
+      address: USDT_BEP20_CONTRACT,
+      topics: [TRANSFER_TOPIC, null, addressToTopic(address)],
+    },
+  ]);
+
+  return logs.map((log) => ({
+    txHash: log.transactionHash,
+    value: Number(BigInt(log.data)) / 1e18, // USDT (BEP20) uses 18 decimals
+  }));
 }
 
 // Checks every pending payment against recent incoming USDT transfers and
@@ -54,19 +86,16 @@ async function checkPendingPayments() {
   const pending = db.prepare("SELECT * FROM pending_payments WHERE status = 'pending'").all();
   if (pending.length === 0) return 0;
 
-  const transfers = await fetchRecentTrc20Transfers(address);
+  const transfers = await fetchRecentTransfers(address);
   let confirmed = 0;
 
   for (const payment of pending) {
-    const match = transfers.find((t) => {
-      const value = Number(t.value) / 10 ** Number(t.token_info?.decimals ?? 6);
-      return Math.abs(value - payment.expected_amount) < 0.001;
-    });
+    const match = transfers.find((t) => Math.abs(t.value - payment.expected_amount) < 0.001);
 
     if (match) {
       db.prepare(
         "UPDATE pending_payments SET status = 'confirmed', confirmed_at = CURRENT_TIMESTAMP, tx_id = ? WHERE id = ?"
-      ).run(match.transaction_id, payment.id);
+      ).run(match.txHash, payment.id);
       db.prepare("UPDATE users SET plan = 'pro' WHERE id = ?").run(payment.user_id);
       confirmed += 1;
     }
