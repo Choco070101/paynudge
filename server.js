@@ -70,7 +70,7 @@ app.get("/admin/check-payments", requireAuth, async (req, res) => {
 
 init()
   .then(() => {
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`PayNudge running on http://localhost:${PORT}`);
     });
   })
