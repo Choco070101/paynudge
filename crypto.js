@@ -1,4 +1,4 @@
-const db = require("./db");
+const { pool } = require("./db");
 
 // USDT (BEP20) contract on BNB Smart Chain — same for everyone, not a secret.
 const USDT_BEP20_CONTRACT = "0x55d398326f99059fF775485246999027B3197955";
@@ -16,11 +16,11 @@ function addressToTopic(address) {
 
 // Generates a unique amount (base price + a few extra cents) so each pending
 // payment can be told apart on-chain without needing a memo field.
-function createPendingPayment(userId) {
-  const existing = db
-    .prepare("SELECT expected_amount FROM pending_payments WHERE status = 'pending'")
-    .all()
-    .map((r) => r.expected_amount);
+async function createPendingPayment(userId) {
+  const existingResult = await pool.query(
+    "SELECT expected_amount FROM pending_payments WHERE status = 'pending'"
+  );
+  const existing = existingResult.rows.map((r) => Number(r.expected_amount));
 
   let amount;
   do {
@@ -28,19 +28,20 @@ function createPendingPayment(userId) {
     amount = Number((PRO_PRICE_USD + cents / 100).toFixed(2));
   } while (existing.includes(amount));
 
-  db.prepare(
-    "INSERT INTO pending_payments (user_id, expected_amount) VALUES (?, ?)"
-  ).run(userId, amount);
+  await pool.query("INSERT INTO pending_payments (user_id, expected_amount) VALUES ($1, $2)", [
+    userId,
+    amount,
+  ]);
 
   return amount;
 }
 
-function getLatestPendingPayment(userId) {
-  return db
-    .prepare(
-      "SELECT * FROM pending_payments WHERE user_id = ? AND status = 'pending' ORDER BY id DESC LIMIT 1"
-    )
-    .get(userId);
+async function getLatestPendingPayment(userId) {
+  const result = await pool.query(
+    "SELECT * FROM pending_payments WHERE user_id = $1 AND status = 'pending' ORDER BY id DESC LIMIT 1",
+    [userId]
+  );
+  return result.rows[0];
 }
 
 async function rpcCall(method, params) {
@@ -83,20 +84,24 @@ async function checkPendingPayments() {
   const address = getReceivingAddress();
   if (!address) return 0;
 
-  const pending = db.prepare("SELECT * FROM pending_payments WHERE status = 'pending'").all();
+  const pendingResult = await pool.query("SELECT * FROM pending_payments WHERE status = 'pending'");
+  const pending = pendingResult.rows;
   if (pending.length === 0) return 0;
 
   const transfers = await fetchRecentTransfers(address);
   let confirmed = 0;
 
   for (const payment of pending) {
-    const match = transfers.find((t) => Math.abs(t.value - payment.expected_amount) < 0.001);
+    const match = transfers.find(
+      (t) => Math.abs(t.value - Number(payment.expected_amount)) < 0.001
+    );
 
     if (match) {
-      db.prepare(
-        "UPDATE pending_payments SET status = 'confirmed', confirmed_at = CURRENT_TIMESTAMP, tx_id = ? WHERE id = ?"
-      ).run(match.txHash, payment.id);
-      db.prepare("UPDATE users SET plan = 'pro' WHERE id = ?").run(payment.user_id);
+      await pool.query(
+        "UPDATE pending_payments SET status = 'confirmed', confirmed_at = CURRENT_TIMESTAMP, tx_id = $1 WHERE id = $2",
+        [match.txHash, payment.id]
+      );
+      await pool.query("UPDATE users SET plan = 'pro' WHERE id = $1", [payment.user_id]);
       confirmed += 1;
     }
   }

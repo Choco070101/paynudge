@@ -1,4 +1,4 @@
-const db = require("./db");
+const { pool } = require("./db");
 const { sendMail } = require("./mailer");
 
 // Reminder stages, in days relative to the due date (negative = before, positive = after).
@@ -31,7 +31,8 @@ function buildMessage(invoice, tone) {
 }
 
 async function sendDueReminders() {
-  const invoices = db.prepare("SELECT * FROM invoices WHERE status = 'unpaid'").all();
+  const result = await pool.query("SELECT * FROM invoices WHERE status = 'unpaid'");
+  const invoices = result.rows;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   let sent = 0;
@@ -50,10 +51,10 @@ async function sendDueReminders() {
           subject: stage.subject,
           text: body,
         });
-        db.prepare("UPDATE invoices SET last_reminder_stage = ? WHERE id = ?").run(
+        await pool.query("UPDATE invoices SET last_reminder_stage = $1 WHERE id = $2", [
           stage.stage,
-          invoice.id
-        );
+          invoice.id,
+        ]);
         sent += 1;
       }
     }
